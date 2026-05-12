@@ -29,10 +29,10 @@ def _charges(buy_price: float, sell_price: float, qty: int,
     sell_value = sell_price * qty
     c = COSTS
 
-    brokerage  = c["brokerage_per_order_inr"] * 2   # Rs.20 x 2 orders
+    brokerage  = min(c["brokerage_per_order_inr"], buy_value  * 0.0003) + \
+                  min(c["brokerage_per_order_inr"], sell_value * 0.0003)
 
-    stt        = (buy_value  * c["stt_buy_pct"]  / 100 +
-                  sell_value * c["stt_sell_pct"] / 100)
+    stt       = sell_value * c["stt_sell_pct"] / 100
 
     txn_buy    = buy_value  * (c["nse_txn_charge_pct"] if buy_exch  == "NSE" else c["bse_txn_charge_pct"]) / 100
     txn_sell   = sell_value * (c["nse_txn_charge_pct"] if sell_exch == "NSE" else c["bse_txn_charge_pct"]) / 100
@@ -63,7 +63,7 @@ def run_backtest(events: pd.DataFrame, spread_df: pd.DataFrame) -> pd.DataFrame:
         buy_price  = entry_bar["close_nse"] if buy_exch  == "NSE" else entry_bar["close_bse"]
         sell_price = entry_bar["close_bse"] if sell_exch == "BSE" else entry_bar["close_nse"]
 
-        qty = math.floor(CAPITAL_PER_TRADE / buy_price)
+        qty = math.floor(CAPITAL_PER_TRADE / (buy_price + sell_price))
         if qty <= 0:
             continue
 
@@ -72,17 +72,20 @@ def run_backtest(events: pd.DataFrame, spread_df: pd.DataFrame) -> pd.DataFrame:
         net_pnl       = gross_pnl - total_charges
 
         trades.append({
-            "entry_time":     ev["start"],
-            "buy_exchange":   buy_exch,
-            "sell_exchange":  sell_exch,
-            "qty":            qty,
-            "buy_price":      round(buy_price,      2),
-            "sell_price":     round(sell_price,     2),
-            "spread_pct":     round(ev["avg_spread_pct"], 4),
-            "gross_pnl_inr":  round(gross_pnl,      2),
-            "total_cost_inr": round(total_charges,  2),
-            "net_pnl_inr":    round(net_pnl,        2),
-            "is_profitable":  net_pnl > 0,
+            "entry_time":      ev["start"],
+            "entry_date":      ev["start"].strftime("%Y-%m-%d"),
+            "entry_time_only": ev["start"].strftime("%H:%M:%S"),
+            "window_duration": f"{ev.get('duration_bars', 1) * 1} mins",
+            "buy_exchange":    buy_exch,
+            "sell_exchange":   sell_exch,
+            "qty":             qty,
+            "buy_price":       round(buy_price,      2),
+            "sell_price":      round(sell_price,     2),
+            "spread_pct":      round(ev["avg_spread_pct"], 4),
+            "gross_pnl_inr":   round(gross_pnl,      2),
+            "total_cost_inr":  round(total_charges,  2),
+            "net_pnl_inr":     round(net_pnl,        2),
+            "is_profitable":   net_pnl > 0,
         })
 
     return pd.DataFrame(trades)

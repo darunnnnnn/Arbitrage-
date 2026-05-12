@@ -22,11 +22,11 @@ INSTRUMENTS = {
 # Zerodha historical API limits: 60 days for minute data, 400 days for day data
 DATA_FROM = datetime.today() - timedelta(days=60)
 DATA_TO   = datetime.today()
-DATA_INTERVAL = "5minute"   # Zerodha intervals: minute, 3minute, 5minute, 10minute,
+DATA_INTERVAL = "minute"    # Zerodha intervals: minute, 3minute, 5minute, 10minute,
                              # 15minute, 30minute, 60minute, day
 
 # ── Spread detection ──────────────────────────────────────────────────────────
-MIN_SPREAD_PCT    = 0.05   # minimum spread % to flag as opportunity
+MIN_SPREAD_PCT    = 0.10   # minimum spread % to flag as opportunity
 MAX_SPREAD_PCT    = 2.0    # above this is likely a data/corporate-action error
 MIN_DURATION_BARS = 1      # spread must persist for at least N consecutive bars
 
@@ -37,8 +37,7 @@ COSTS = {
     # Brokerage: flat Rs.20 per order, 2 orders per trade (buy + sell)
     "brokerage_per_order_inr": 20.0,
 
-    # STT: 0.025% on both buy AND sell side for intraday
-    "stt_buy_pct":             0.025,
+    # STT: 0.025% on SELL side only for intraday equity
     "stt_sell_pct":            0.025,
 
     # Exchange transaction charges

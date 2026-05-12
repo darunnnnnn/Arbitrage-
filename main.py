@@ -1,6 +1,8 @@
 """
 NSE-BSE Arbitrage Research & Backtest System
-Run: python main.py
+Run: python main.py                  -> historical backtest
+     python main.py --live           -> live spread monitor
+     python main.py --live-backtest  -> report from live trade log
 """
 
 import json
@@ -10,20 +12,19 @@ import numpy as np
 
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 
-
-class _NumpyEncoder(json.JSONEncoder):
-    def default(self, obj):
-        if isinstance(obj, np.integer): return int(obj)
-        if isinstance(obj, np.floating): return float(obj)
-        return super().default(obj)
-
-
 from config.settings import INSTRUMENTS
 from data.fetcher import fetch_pair, USE_ZERODHA
 from data.processor import align_and_compute_spread
 from analysis.spread_detector import detect_events, summarize_detection
 from analysis.backtester import run_backtest, summarize_backtest
 from reporting.visualizer import generate_all
+
+
+class _NumpyEncoder(json.JSONEncoder):
+    def default(self, obj):
+        if isinstance(obj, np.integer): return int(obj)
+        if isinstance(obj, np.floating): return float(obj)
+        return super().default(obj)
 
 
 def run_symbol(symbol: str):
@@ -49,18 +50,21 @@ def run_symbol(symbol: str):
     bt_summary = summarize_backtest(trades)
     print(f"        {json.dumps(bt_summary, indent=8, cls=_NumpyEncoder)}")
 
-    # Print per-trade breakdown
     if not trades.empty:
         print("\n        Per-trade breakdown:")
-        print(f"        {'#':<4} {'Entry Time':<20} {'Buy@':<8} {'Sell@':<8} {'Qty':>5} {'Spread%':>8} {'Cost':>8} {'Net P&L':>10}")
-        print(f"        {'-'*75}")
+        print(f"        {'#':<4} {'Date':<12} {'Time':<10} {'Window':<8} {'Buy':<4} {'Sell':<4} {'Buy@':>8} {'Sell@':>8} {'Qty':>4} {'Spread%':>8} {'Cost':>8} {'Net P&L':>10}")
+        print(f"        {'-'*100}")
         for i, t in trades.iterrows():
             print(
                 f"        {i+1:<4} "
-                f"{str(t['entry_time']):<20} "
+                f"{t['entry_date']:<12} "
+                f"{t['entry_time_only']:<10} "
+                f"{t['window_duration']:<8} "
+                f"{t['buy_exchange']:<4} "
+                f"{t['sell_exchange']:<4} "
                 f"{t['buy_price']:>8.2f} "
                 f"{t['sell_price']:>8.2f} "
-                f"{t['qty']:>5} "
+                f"{t['qty']:>4} "
                 f"{t['spread_pct']:>7.4f}% "
                 f"Rs.{t['total_cost_inr']:>6.2f} "
                 f"Rs.{t['net_pnl_inr']:>8,.2f}"
@@ -102,4 +106,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "--live" in sys.argv:
+        from live.monitor import run
+        run()
+    elif "--live-backtest" in sys.argv:
+        from live.live_backtest import run
+        run()
+    else:
+        main()
