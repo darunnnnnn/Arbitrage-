@@ -112,5 +112,8 @@ if __name__ == "__main__":
     elif "--live-backtest" in sys.argv:
         from live.live_backtest import run
         run()
+    elif "--trade" in sys.argv:
+        from trading.trader import run
+        run()
     else:
         main()

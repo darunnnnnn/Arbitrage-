@@ -66,9 +66,10 @@ def _append_log(row: dict):
 class PaperTrader:
     def __init__(self, all_pairs: dict):
         self.prices: dict   = {sym: {"NSE": None, "BSE": None} for sym in all_pairs}
-        self.cooldown: dict = {}   # symbol -> last trade datetime
+        self.cooldown: dict = {}
         self.session_pnl    = 0.0
         self.session_trades = 0
+        self.in_trade       = False  # one trade at a time
 
     def on_tick(self, symbol: str, exchange: str, price: float):
         if not _in_market_hours():
@@ -91,6 +92,10 @@ class PaperTrader:
 
         now = _ist_now()
 
+        # One trade at a time
+        if self.in_trade:
+            return
+
         # Cooldown check
         last = self.cooldown.get(symbol)
         if last and (now - last).total_seconds() < COOLDOWN_SECS:
@@ -109,9 +114,11 @@ class PaperTrader:
         cost      = _charges(buy_price, sell_price, qty, buy_exch, sell_exch)
         net_pnl   = gross_pnl - cost
 
+        self.in_trade        = True
         self.session_pnl    += net_pnl
         self.session_trades += 1
         self.cooldown[symbol] = now
+        self.in_trade        = False
 
         print(
             f"\n{'='*60}"

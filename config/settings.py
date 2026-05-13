@@ -26,7 +26,7 @@ DATA_INTERVAL = "minute"    # Zerodha intervals: minute, 3minute, 5minute, 10min
                              # 15minute, 30minute, 60minute, day
 
 # ── Spread detection ──────────────────────────────────────────────────────────
-MIN_SPREAD_PCT    = 0.10   # minimum spread % to flag as opportunity
+MIN_SPREAD_PCT    = 0.15   # minimum spread % to flag as opportunity
 MAX_SPREAD_PCT    = 2.0    # above this is likely a data/corporate-action error
 MIN_DURATION_BARS = 1      # spread must persist for at least N consecutive bars
 
